@@ -3,6 +3,7 @@
 import reflex as rx
 import dataclasses
 from rxconfig import config
+from collections import Counter
 
 @dataclasses.dataclass
 class Person(rx.Model):
@@ -17,8 +18,19 @@ class State(rx.State):
         Person(name="Danilo Sousa", email="danilo@example.com", gender="Male"),
     ]
 
+    people_for_graph: list[dict] = []
+
     def add_people(self, form_data: dict):
         self.people.append(Person(**form_data))
+        self.transform_data()
+
+    def transform_data(self):
+        gender_count = Counter(person.gender for person in self.people)
+        self.people_for_graph = [{
+            "name": gender, 
+            "value": count
+        } for gender, count in gender_count.items()]
+
 
 
 def show_people(person: Person) -> rx.Component:
@@ -26,6 +38,20 @@ def show_people(person: Person) -> rx.Component:
         rx.table.cell(person.name),
         rx.table.cell(person.email),
         rx.table.cell(person.gender)
+    )
+
+def graph():
+    return rx.recharts.bar_chart(
+        rx.recharts.bar(
+            data_key="value",
+            stroke=rx.color("accent", 9),
+            fill=rx.color("accent", 8),
+        ),
+        rx.recharts.x_axis(data_key="name"),
+        rx.recharts.y_axis(),
+        data=State.people_for_graph,
+        width="100%",
+        height=250,
     )
 
 def form():
@@ -100,8 +126,17 @@ def index() -> rx.Component:
             variant="surface",
             size="3",
         ), # FIX: Added the missing closing parenthesis for rx.table.root
+        graph(),
     )
 
 
-app = rx.App()
-app.add_page(index)
+app = rx.App(
+        theme=rx.theme(radius="full", accent_color="grass"),
+
+)
+app.add_page(
+    index,
+    title="Customer Data App",
+    description="A simple app to manage customer data.",
+    on_load=State.transform_data,
+)
