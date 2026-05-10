@@ -17,7 +17,7 @@ class State(rx.State):
         Person(name="Danilo Sousa", email="danilo@example.com", gender="Male"),
     ]
 
-    def add_user(self, form_data: dict):
+    def add_people(self, form_data: dict):
         self.people.append(Person(**form_data))
 
 
@@ -29,26 +29,57 @@ def show_people(person: Person) -> rx.Component:
     )
 
 def form():
-    return rx.form(
-        rx.vstack(
-            rx.input(placeholder="User Name", name="name", required=True),
-            rx.input(
-                placeholder="user@reflex.dev",
-                name="email",
-                required=True,
-                type="email"
-            ),
-            rx.select(
-                ["Male", "Female"],
-                placeholder="Male",
-                name="gender",
-            ),
-            rx.button("Submit", type="submit"),
+    return rx.dialog.root(
+    rx.dialog.trigger(
+        rx.button(
+            rx.icon("plus", size=26),
+            rx.text("Add User", size="4"),
         ),
-        # FIX: Changed add_people to add_user to match your State class
-        on_submit=State.add_user, 
-        reset_on_submit=True,
-    )
+    ),
+    rx.dialog.content(
+        rx.dialog.title(
+            "Add New User",
+        ),
+        rx.dialog.description(
+            "Fill the form with the user's info",
+        ),
+        rx.form(
+            # flex is similar to vstack and used to layout the form fields
+            rx.flex(
+                rx.input(placeholder="User Name", name="name", required=True),
+                rx.input(
+                    placeholder="user@reflex.dev",
+                    name="email",
+                ),
+                rx.select(
+                    ["Male", "Female"],
+                    placeholder="Male",
+                    name="gender",
+                ),
+                rx.flex(
+                    rx.dialog.close(
+                        rx.button(
+                            "Cancel",
+                            variant="soft",
+                            color_scheme="gray",
+                        ),
+                    ),
+                    rx.dialog.close(
+                        rx.button("Submit", type="submit"),
+                    ),
+                    spacing="3",
+                    justify="end",
+                ),
+                direction="column",
+                spacing="4",
+            ),
+            on_submit=State.add_people,
+            reset_on_submit=False,
+        ),
+        # max_width is used to limit the width of the dialog
+        max_width="450px",
+    ),
+)
 
 def index() -> rx.Component:
     return rx.container(
